@@ -347,6 +347,46 @@ void main() {
   });
 
   group('generatePropertiesContent', () {
+    test('Should preserve a nullable object reference in allOf', () {
+      final generator = SwaggerModelsGeneratorV3(
+        GeneratorOptions(
+          inputFolder: '',
+          outputFolder: '',
+          modelPostfix: 'Dto',
+        ),
+      );
+      final result = generator.generatePropertiesContent(
+        SwaggerRoot.empty,
+        {
+          'gadget': SwaggerSchema.fromJson({
+            'type': 'object',
+            'nullable': true,
+            'allOf': [
+              {r'$ref': '#/components/schemas/Gadget'},
+            ],
+          }),
+          'alias': SwaggerSchema(
+            type: 'object',
+            allOf: [SwaggerSchema(ref: '#/components/schemas/Alias')],
+          ),
+        },
+        {},
+        'ExampleObject',
+        [],
+        [],
+        [],
+        [],
+        ['gadget', 'alias'],
+        {
+          'Gadget': SwaggerSchema(type: 'object'),
+          'Alias': SwaggerSchema(ref: '#/components/schemas/Gadget'),
+        },
+      );
+
+      expect(result, contains('final GadgetDto? gadget;'));
+      expect(result, contains('final Object alias;'));
+    });
+
     test('Should return properties from ref', () {
       final map = {
         'Animals': SwaggerSchema(ref: '#/definitions/Pet'),

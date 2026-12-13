@@ -1300,6 +1300,7 @@ static $returnType $fromJsonFunction($valueType? value) => $enumNameCamelCase$fr
     required List<String> allEnumListNames,
     required List<String> requiredProperties,
     required bool isDeprecated,
+    Map<String, SwaggerSchema> allClasses = const {},
   }) {
     final includeIfNullString = generateIncludeIfNullString();
     final jsonConverterAnnotation = generatePropertyJsonConverterAnnotation(prop);
@@ -1317,6 +1318,23 @@ static $returnType $fromJsonFunction($valueType? value) => $enumNameCamelCase$fr
       typeName = prop.ref.split('/').last.pascalCase + options.modelPostfix;
     } else {
       typeName = getParameterTypeName(className, propertyKey, prop, options.modelPostfix, null);
+      if (prop.type == kObject &&
+          typeName == 'Object' &&
+          prop.allOf.length == 1) {
+        final member = prop.allOf.single;
+        final name = getValidatedClassName(member.ref.getUnformattedRef());
+        final model = allClasses[name];
+        // Only generated model classes take the postfix. Aliases may have no class.
+        if (member.hasRef &&
+            member.properties.isEmpty &&
+            model != null &&
+            model.type == kObject &&
+            !model.hasRef &&
+            !model.isEnum &&
+            model.anyOf.isEmpty) {
+          typeName = name + options.modelPostfix;
+        }
+      }
     }
 
     if (allEnumNames.contains(typeName)) {
@@ -1420,6 +1438,7 @@ static $returnType $fromJsonFunction($valueType? value) => $enumNameCamelCase$fr
         );
       default:
         return generateGeneralPropertyContent(
+          allClasses: allClasses,
           propertyName: propertyName,
           propertyKey: propertyKey,
           className: className,
